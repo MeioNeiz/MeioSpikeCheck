@@ -2,7 +2,8 @@
 
 Game stuttering? Meio Spike Check names the addon behind each freeze, worst first.
 
-For WoW Forever. Does one job: stutter hunting.
+For WoW Forever. Does one job: finds the addon behind a stutter, and sits idle until you
+start it.
 
 ![The MeioSpikeCheck window: frames over 50 and 100 ms for the whole game, then the addons
 with the most long frames, Questie first in orange with its worst frame of 182 ms and memory
