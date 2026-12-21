@@ -116,8 +116,9 @@ local function Refresh()
             r.reload and "Before your last reload" or "Your last run", r.clock or "?",
             r.ended or "?", Duration(r.secs))
     elseif r then
-        status = ("Counting for %s. %d hitch%s over %d ms."):format(Duration(r.secs),
-            r.count, r.count == 1 and "" or "es", r.ms)
+        status = ("Counting for %s. %d hitch%s over %d ms%s."):format(Duration(r.secs),
+            r.count, r.count == 1 and "" or "es", r.ms, r.notAddons > 0
+            and (", %d not addon code"):format(r.notAddons) or "")
     else
         status = ("Press %sStart|r, play as usual, then come back here (%s). Each frame "
             .. "over %d ms is noted with the time."):format(GOLD, ns.Cmd("/spikes"),
@@ -166,7 +167,9 @@ local function Refresh()
     local none = r and r.profiled and #rows == 0
     frame.empty:SetText(none and GREEN .. "No addon had a frame over 10 ms.|r" or "")
 
-    local list = r and r.hitches or {}
+    -- the last few that fit above the reload note; the chat report has ten
+    local all = r and r.hitches or {}
+    local list = { unpack(all, math.max(1, #all - 2)) }
     frame.hitches:SetText(#list > 0 and (GOLD .. "Last hitches:|r " .. table.concat(list,
         ",  ")) or "")
 

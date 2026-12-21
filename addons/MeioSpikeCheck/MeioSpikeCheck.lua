@@ -10,6 +10,7 @@ MeioSpikeCheckDB = MeioSpikeCheckDB or {}
 local DEFAULTS = { printHitches = true, hitchMs = 100 }
 local PROFILER_CVAR = "addonProfilerEnabled"
 local MAX_HITCHES = 500
+local ADDON_MS = 10   -- all addons together under this in a hitch: it wasn't addon code
 local TOP_ADDONS = 8
 local P, M = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric
 
@@ -102,17 +103,46 @@ function ns.RefreshMemory()
     if run then memory.now = ReadMemory() end
 end
 
+-- what all addons took in the profiler's last tick, or nil when it can't say
+local function AddonTime()
+    if not (run.profiled and M.LastTime) then return end
+    local ok, v = pcall(P.GetOverallMetric, M.LastTime)
+    return ok and type(v) == "number" and v or nil
+end
+
+local function NotAddons(h) return h.settled and h.addons < ADDON_MS end
+
+local function HitchText(h)
+    if not h.settled then return h.text end
+    return ("%s - %s %.0f ms"):format(h.text, NotAddons(h) and "not addon code: addons only"
+        or "addons", h.addons)
+end
+
+-- a hitch waits one frame for its verdict: whether the profiler's last tick is already the
+-- long one when OnUpdate runs isn't documented, so the larger of the two readings counts
+local pending
+local function Settle(second)
+    local h = pending
+    if not h then return end
+    pending = nil
+    if h.addons and second then
+        h.addons, h.settled = math.max(h.addons, second), true
+    end
+    if watching then Say("hitch " .. HitchText(h)) end
+end
+
 -- OnUpdate's elapsed is the length of the frame that just ended
 local watch = CreateFrame("Frame")
 local function OnUpdate(_, elapsed)
+    if pending then Settle(AddonTime()) end
     if loading then return end
     local ms = elapsed * 1000
     if ms < run.ms then return end
     local text = ("%s  %.0f ms%s"):format(date("%H:%M:%S"), ms,
         InCombatLockdown() and " (combat)" or "")
     if #hitches >= MAX_HITCHES then table.remove(hitches, 1) end
-    hitches[#hitches + 1] = text
-    if watching then Say("hitch " .. text) end
+    pending = { text = text, addons = AddonTime() }
+    hitches[#hitches + 1] = pending
 end
 
 -- a loading screen is one long frame by design. loads counts them so a timer left from
@@ -153,6 +183,7 @@ function ns.Start(ms)
     memory = { start = ReadMemory() }
     memory.now = memory.start
     wipe(hitches)
+    pending = nil
     watching = db.printHitches
     watch:SetScript("OnUpdate", OnUpdate)
     Say(("started. Hitches over %d ms are %s. Play, then type %s.")
@@ -166,8 +197,11 @@ function ns.Running() return run ~= nil end
 function ns.Current()
     if not run then return end
     local r = { secs = GetTime() - run.time, ms = run.ms, clock = run.clock,
-        hitches = { unpack(hitches, math.max(1, #hitches - 9)) }, count = #hitches,
-        profiled = false, rows = {} }
+        hitches = {}, count = #hitches, notAddons = 0, profiled = false, rows = {} }
+    for i, h in ipairs(hitches) do
+        if NotAddons(h) then r.notAddons = r.notAddons + 1 end
+        if i > #hitches - 10 then r.hitches[#r.hitches + 1] = HitchText(h) end
+    end
     local now = run.profiled and Available() and Snapshot()
     if not now then return r end
     r.profiled = true
@@ -202,11 +236,13 @@ function ns.SaveLast(reload)
 end
 
 function ns.Stop()
+    Settle()
     watching = false
     Say("hitches no longer printed; " .. Cmd("/spikes") .. " still reports.")
 end
 
 function ns.Off()
+    Settle()
     if run then ns.SaveLast() end
     watching = false
     run = nil
@@ -239,6 +275,10 @@ function ns.ChatReport()
     -- shown: a coloured copy for chat; lastReport keeps plain text
     local function Add(t, shown) lines[#lines + 1] = t Say(shown or t) end
     Add(("%d s since start, %d hitches over %d ms seen."):format(r.secs, r.count, r.ms))
+    if r.notAddons > 0 then
+        Add(("%d of them weren't addon code: all addons together took under %d ms."):format(
+            r.notAddons, ADDON_MS))
+    end
     if r.profiled then
         Add(("Whole game: %d frames over 50 ms, %d over 100 ms."):format(r.game50, r.game100))
         Add(("All addons together: %d frames over 50 ms, %d over 100 ms."):format(r.all50,

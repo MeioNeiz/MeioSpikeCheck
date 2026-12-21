@@ -20,6 +20,8 @@ Type `/spikes start`, play as usual, then `/spikes` opens the report.
 - The report from before your last `/reload` stays in the window until you start again
 - Each frame over 100 ms is printed in chat with the time, so you can match it to what you
   were doing; `(combat)` marks the ones in a fight
+- Says when it wasn't addon code: a hitch where all addons together took under 10 ms is
+  marked, and the report counts them
 - Idle until you start it; loading screens don't count
 - Per-addon counts need the game's addon profiler: the window has a button that turns it
   on and reloads

@@ -1,5 +1,12 @@
 # Meio Spike Check
 
+## 1.2.0
+
+- Each hitch says how long addons took in it: "not addon code: addons only 3 ms" when all of
+  them together took under 10 ms, else "addons 180 ms". Needs the game's addon profiler
+- The report window and chat report count the hitches that weren't addon code
+- The window lists the last 3 hitches, `/spikes report` the last 10
+
 ## 1.1.2
 
 - Settings labels no longer cut short: "Each hitch in chat", "Threshold (ms)"
