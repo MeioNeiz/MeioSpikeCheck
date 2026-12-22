@@ -1,6 +1,6 @@
 {
   "title": "Meio Spike Check",
-  "summary": "Finds which addon causes your stutters and freezes.",
+  "summary": "Finds which addon causes your stutter, lag spikes and freezes, or says it wasn't an addon.",
   "cfCategory": "Development Tools",
   "cfExtra": [],
   "wagoCategories": [
@@ -8,9 +8,9 @@
   ],
   "gallery": [
     {
-      "file": "hero.png",
-      "title": "The report",
-      "description": "The addons with the most long frames, worst first, each with a Turn off button for the next reload"
+      "file": "report.png",
+      "title": "Addon or not",
+      "description": "The addons with the most long frames, worst first, each with a Turn off button; below, one hitch was addons (180 of 182 ms), the other not addon code"
     },
     {
       "file": "report-chat.png",
